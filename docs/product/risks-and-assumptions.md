@@ -1,0 +1,41 @@
+# Risks & Assumptions Register
+
+| Field | Value |
+| :--- | :--- |
+| **Document ID** | `LP-DOC-RISK` |
+| **Version** | `0.1.0` |
+| **Status** | `Draft` |
+| **Related Docs** | [open-questions.md](./open-questions.md) · [PRD.md](./PRD.md) · [non-functional-requirements.md](./non-functional-requirements.md) |
+
+## 1. Risk Register (`RISK-*`)
+
+| ID | Risk Title | Category | Likelihood | Impact | Severity | Description & Failure Scenario | Mitigation Strategy | Owner |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| `RISK-001` | \$100/mo budget vs. enterprise scale mismatch | Cost / Scope | High | High | **Critical** | Treating UrbanNest's \$100/mo pilot budget as sufficient for Tier 2 (1,000 orgs, 99.9% HA) or uncapped LLM/WhatsApp usage leads to severe cost overruns or under-provisioned outages. | Separate Tier 1 pilot from Tier 2 SaaS capacity (`NFR-*`); enforce token/SMS/WA caps (`NFR-COST-001`); pass through Meta/SMS message fees. | Project Owner |
+| `RISK-002` | Cross-tenant data leakage | Security | Low | Critical | **Critical** | A missing tenant filter in a query, search index, background job, cache, or AI RAG pipeline exposes Org A buyer records to Org B—destroying trust and violating law. | Enforce dual-layer tenant isolation (`BR-TENANT-001`, `NFR-SEC-002`), pre-retrieval AI filtering (`AI-GOV-002`), and automated 2-tenant negative tests. | Engineering Lead |
+| `RISK-003` | Sales rep adoption resistance | Change Mgmt | High | High | **High** | Field reps view CRM as surveillance or slow paperwork and continue tracking deals in personal WhatsApp/Excel, starving analytics of truth. | Mobile-first <= 3-tap call logging (`NFR-USE-001`), pilot with 5 champion reps, auto-capture inquiries to reduce typing (`SM-002`). | Sales Ops / FDE |
+| `RISK-004` | Meta App Review / Business Verification delay | Integration | High | Medium | **High** | Meta rejects `leads_retrieval` or delays WhatsApp Business Verification, blocking automated Facebook/WA lead capture at launch. | Launch Release 1 with Website/API/Import + manual capture; start Meta Business Verification early; build clean adapter (`INT-META-001`). | Product / Eng |
+| `RISK-005` | AI hallucination on prices or availability | AI / Brand | Medium | High | **High** | AI draft invents a discount, wrong handover date, or pitches a sold apartment, creating legal/reputational liability. | Ground replies strictly in live `Available` DB truth + approved KB (`AI-GOV-005`); enforce mandatory HITL approval (`BR-AI-001`). | AI Product Owner |
+| `RISK-006` | Prompt injection & unauthorized AI actions | AI / Security | Medium | High | **High** | Malicious text inside an incoming buyer message tricks AI into leaking internal notes, system prompts, or executing an unauthorized tool call. | Treat external text as untrusted data (`AI-GOV-004`), strict tool allow-lists, effective-permission execution (`AI-GOV-001`). | Security Owner |
+| `RISK-007` | Bangladesh PDPA 2026 compliance gap | Legal / Privacy | Medium | High | **High** | Collecting/processing personal data without consent audit trail, opt-out enforcement, or deletion workflow exposes vendor/tenants before May 2027 fine enforcement window. | Bake consent ledger (`FR-CRM-011`), opt-out blocks (`BR-COMM-002`), and DSR anonymization (`BR-CRM-003`) into R1; consult BD counsel (`SH-010`). | Legal / Owner |
+| `RISK-008` | Dirty legacy Excel migration (100k rows) | Data Quality | High | Medium | **Medium** | Mixed phone formats, non-UTF8 Bangla encoding, missing names, and duplicate rows pollute CRM from day one, causing reps to distrust dedupe. | Dry-run preview, E.164 normalization (`BR-CRM-001`), error CSV export, manual sample audit before cutover (`FR-CRM-008`). | FDE / Org Admin |
+| `RISK-009` | Offline inventory drift (double-booking) | Real Estate Ops | Medium | High | **High** | Property Ops updates offline Excel while reps book in CRM, causing double-promised apartments. | Make LeadPath AI single source of truth for unit status with exclusive hold locks (`BR-RE-001`) and auto-expiry (`BR-RE-002`). | Property Ops |
+| `RISK-010` | Scope creep across 12 domains | Delivery | High | High | **High** | Attempting all 135 FRs, full AI, workflow builder, FB/WA sync, and SaaS billing in Release 1 stalls launch indefinitely. | Strict MoSCoW + Releases 1–5 phasing ([product-roadmap.md](./product-roadmap.md)) with narrow vertical slice first. | Project Owner |
+| `RISK-011` | Bangla / Banglish AI quality lag | AI / L10N | High | Medium | **Medium** | Foundation models perform worse on Romanized Bangla ("2 cr budget ase, Gulshan flat lagbe") than English, hurting extraction/intent accuracy. | Build bilingual/Banglish golden eval set (`ai-requirements.md`), measure before enabling auto-tags, keep human review gate. | AI Product Owner |
+| `RISK-012` | WhatsApp per-message cost surprise | Commercial | Medium | Medium | **Medium** | Under Meta's per-message pricing (utility templates billed even inside 24h window), heavy broadcasts inflate tenant bills unexpectedly. | Track estimated message counts/window status in UI (`FR-COMM-006`), require opt-in, display monthly free-tier counter (1,000 service msgs). | Product Owner |
+
+## 2. Assumptions Register (`ASM-*`)
+
+> [!WARNING]
+> **Unverified Assumptions:** None of the assumptions below have been confirmed through live field interviews or production telemetry. Validate high-risk assumptions before freezing architecture or signing commercial SLAs.
+
+| ID | Assumption Statement | Risk If Wrong | Validation Method | Linked OQ | Status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| `ASM-001` | UrbanNest Properties scenario (120 staff, 50 reps, 5k leads/mo, 100k contacts, tools, pain points) reflects realistic Dhaka real estate enterprise workflows. | Features or UX may miss real field nuances (e.g., broker commissions, installment schedules). | Conduct 3–5 discovery interviews with real estate sales managers in Dhaka. | `OQ-001` | Unverified (Simulated) |
+| `ASM-002` | Most sales reps carry Android smartphones with reliable-enough 4G connectivity for web-app mobile usage (responsive browser first, native app later). | Pure web UX may struggle in basements/poor signal areas requiring offline caching or native app. | Survey target reps and test mobile web during site visits. | `OQ-007` | Unverified |
+| `ASM-003` | Pilot customers accept pass-through third-party costs (Meta WhatsApp fees, SMS carrier fees, heavy LLM overages) separate from base SaaS fee. | \$100/mo budget breaks immediately if SaaS absorbs message/token costs. | Validate commercial pricing model with target buyers. | `OQ-009` | Unverified |
+| `ASM-004` | Core CRM + Real Estate Release 1 can launch usefully *before* automated Facebook/WhatsApp API sync (using web forms, API, CSV import, and manual call/note logging). | Customers may refuse to pilot without live FB/WA auto-capture on day one. | Confirm must-have launch channels with UrbanNest / pilot customer. | `OQ-005` | Unverified (High-Risk) |
+| `ASM-005` | Standard English UI with full Bangla UTF-8 data input/search is acceptable for Release 1, deferring full Bangla UI localization to a later iteration. | Field reps uncomfortable in English may delay adoption. | Test R1 prototype with 5 non-management sales reps. | `OQ-008` | Unverified |
+| `ASM-006` | Phone numbers in Bangladesh follow standard 11-digit `01XXXXXXXXX` local format safely normalizable to `+8801XXXXXXXXX`. | Overseas diaspora buyers (NRBs) using UK/US/UAE numbers need international country-code handling. | Check sample legacy Excel phone column formats. | `OQ-002` | Unverified |
+| `ASM-007` | Single-region deployment outside Bangladesh is acceptable initially until local data residency rules or counsel require in-country hosting. | Legal/regulatory mandate could force costly region migration under Bangladesh PDPA 2026. | Review cross-border transfer rules with BD legal counsel (`SH-010`). | `OQ-010` | Unverified (High-Risk) |
+| `ASM-008` | Property bookings in Release 1 only need reservation/hold tracking (deposit reference note), *not* full accounting, installment invoicing, or legal deed management. | Real estate developers may expect payment schedule tracking immediately. | Confirm ERP vs. CRM boundary in discovery. | `OQ-006` | Unverified (High-Risk) |
